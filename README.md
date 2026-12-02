@@ -1,8 +1,10 @@
-# Linux Hardening Audit & Log-Monitoring Toolkit
+# Nginx Log Monitoring Toolkit
 
-A Bash toolkit for Nginx access log analysis and basic threat detection on Linux.
+A Bash-based toolkit for Nginx access log analysis and basic threat detection.
 
-I built it to practise Linux administration, Bash scripting and log analysis in a lab. It reads an Nginx access log, finds suspicious HTTP requests and scanning activity, spots unusual traffic, and produces alerts and a report.
+This project was developed to practise Linux administration, Bash scripting, security monitoring and log analysis in a practical environment.
+
+It analyses Nginx access logs to identify suspicious HTTP requests, detect scanning activity, monitor unusual traffic patterns and generate security alerts and reports.
 
 ## Project Objectives
 
@@ -10,26 +12,26 @@ I built it to practise Linux administration, Bash scripting and log analysis in 
 - Analyse Nginx access logs.
 - Identify suspicious HTTP requests and reconnaissance activity.
 - Detect repeated requests and unusual traffic patterns.
-- Check User-Agent strings for known scanning tools.
-- Combine several indicators into one alert.
-- Assign severity levels and risk scores.
-- Generate a security report.
+- Analyse potentially suspicious User-Agent strings.
+- Correlate multiple security indicators.
+- Assign severity levels and calculate risk scores.
+- Generate security reports.
 - Use ShellCheck to improve script quality.
-- Run code checks automatically with GitHub Actions.
+- Automate code checks using GitHub Actions.
 
 ## Features
 
-The toolkit has seven Bash scripts. Each one handles one part of the monitoring process.
+The toolkit contains seven Bash scripts, each responsible for a specific part of the monitoring process.
 
 | Script | Description |
 |---|---|
-| `log-analyzer.sh` | Summarises an Nginx access log: HTTP statistics, top source IPs, top requested URLs and suspicious activity. |
-| `security-alerts.sh` | Detects repeated requests to suspicious paths and activity from known scanning tools. |
-| `security-alerts-severity.sh` | Labels suspicious activity LOW, MEDIUM or HIGH based on request counts. |
-| `time-window-detection.sh` | Finds repeated suspicious requests from the same IP within one minute. |
-| `user-agent-detection.sh` | Detects known scanning and security tools from User-Agent strings. |
-| `alert-correlation.sh` | Combines several indicators, calculates a risk score per IP and raises severity-based alerts. |
-| `generate-report.sh` | Writes a Markdown security report with HTTP statistics and observations. |
+| `log-analyzer.sh` | Analyses Nginx access logs, extracts HTTP statistics, identifies top source IPs, requested URLs and suspicious activity. |
+| `security-alerts.sh` | Detects repeated suspicious-path requests and activity associated with known scanning tools. |
+| `security-alerts-severity.sh` | Classifies suspicious activity into LOW, MEDIUM and HIGH severity levels based on request counts. |
+| `time-window-detection.sh` | Identifies repeated suspicious requests from the same IP within a one-minute window. |
+| `user-agent-detection.sh` | Detects known scanning and security tools by analysing User-Agent strings. |
+| `alert-correlation.sh` | Correlates multiple security indicators, calculates risk scores and generates severity-based alerts. |
+| `generate-report.sh` | Generates a Markdown security report containing HTTP statistics and security observations. |
 
 ## Project Structure
 
@@ -50,29 +52,34 @@ log-monitoring-toolkit/
 └── user-agent-detection.sh
 ```
 
-- `security-findings.md` holds my notes on what the testing found.
-- `security-report.md` is the report produced by `generate-report.sh`.
-- `.github/workflows/shellcheck.yml` runs ShellCheck automatically (see Code Quality and Automation).
-
-Raw Nginx access logs and generated files are kept out of Git where appropriate.
+Raw Nginx access logs and generated files are excluded from Git where appropriate.
 
 ## Environment
 
-I developed and tested the toolkit on Ubuntu Server with:
+The toolkit was developed for a Linux environment using:
 
+- Ubuntu/Linux
 - Bash
-- Nginx, running in a Docker-based web lab
-- Git and GitHub
+- Nginx
+- Docker-based web lab
+- Git
+- GitHub
 - ShellCheck
 
 ## Requirements
 
-- Linux with Bash
-- Nginx access logs in Combined Log Format
-- `awk`, `grep`, `sort`, `uniq`, `head` and `wc`
-- ShellCheck, only for script quality checks
+The following tools are required:
 
-Install everything on Ubuntu:
+- Bash
+- awk
+- grep
+- sort
+- uniq
+- head
+- wc
+- ShellCheck (for script quality checks)
+
+Install the required tools on Ubuntu:
 
 ```bash
 sudo apt update
@@ -81,11 +88,16 @@ sudo apt install bash gawk grep coreutils shellcheck
 
 ## Installation
 
-Clone the repository and enter the project directory:
+Clone the repository (replace `YOUR-USERNAME` with your GitHub username):
 
 ```bash
-git clone https://github.com/xoverlitex/linux-hardening-log-toolkit.git
-cd linux-hardening-log-toolkit
+git clone https://github.com/YOUR-USERNAME/log-monitoring-toolkit.git
+```
+
+Enter the project directory:
+
+```bash
+cd log-monitoring-toolkit
 ```
 
 Make the scripts executable:
@@ -94,36 +106,43 @@ Make the scripts executable:
 chmod +x *.sh
 ```
 
-Put an Nginx access log named `nginx.log` in the project directory, or pass a different log path when you run a script.
+Place an Nginx access log named `nginx.log` inside the project directory, or provide a different log-file path when running the scripts.
+
+The scripts expect Nginx Combined Log Format.
 
 ## Usage
 
-Every script takes the Nginx log path as its first argument. If you give none, it uses `nginx.log`.
+All scripts accept an Nginx log-file path as their first argument. If no path is provided, they use `nginx.log` by default.
 
-### 1. Log analysis
+### 1. Log Analysis
 
 ```bash
 ./log-analyzer.sh nginx.log
 ```
 
-It reports:
+Extracts information including:
 
 - Total HTTP requests.
-- Status code counts and response classes (2xx, 3xx, 4xx, 5xx).
+- HTTP status-code distribution.
+- HTTP response classes (2xx, 3xx, 4xx and 5xx).
 - Number of 404, 429 and 5xx responses.
-- Top source IPs and most requested URLs.
-- Requests to suspicious paths.
-- Requests from known scanner User-Agents.
+- Top source IP addresses.
+- Most frequently requested URLs.
+- Requests targeting suspicious paths.
+- Requests associated with known scanner User-Agents.
 
-### 2. Security alerts
+### 2. Automated Security Alerts
 
 ```bash
 ./security-alerts.sh nginx.log
 ```
 
-It finds repeated requests to sensitive paths and requests from known scanning tools.
+The script identifies:
 
-You can set a threshold as the second argument:
+- Repeated requests targeting sensitive paths.
+- Requests associated with known scanning tools.
+
+An optional threshold can be supplied:
 
 ```bash
 ./security-alerts.sh nginx.log 5
@@ -131,110 +150,148 @@ You can set a threshold as the second argument:
 
 The default threshold is three suspicious requests from the same IP.
 
-### 3. Severity classification
+### 3. Severity Classification
 
 ```bash
 ./security-alerts-severity.sh nginx.log
 ```
 
-| Severity | Suspicious requests |
+Classifies detected activity into three severity levels:
+
+| Severity | Request Count |
 |---|---|
 | LOW | Fewer than 3 |
-| MEDIUM | 3 to 5 |
+| MEDIUM | 3–5 |
 | HIGH | 6 or more |
 
-You can also set a threshold. It is the minimum number of suspicious requests needed before an alert is shown:
+An optional detection threshold can be supplied:
 
 ```bash
 ./security-alerts-severity.sh nginx.log 5
 ```
 
-### 4. Time-based detection
+The threshold determines the minimum number of suspicious requests required before an alert is displayed.
+
+### 4. Time-Based Detection
 
 ```bash
 ./time-window-detection.sh nginx.log
 ```
 
-It groups suspicious requests by source IP and minute. The default threshold is three suspicious requests per minute.
+Examines suspicious requests and groups them by source IP and minute.
+
+The default threshold is three suspicious requests per minute.
+
+A custom threshold can be supplied:
 
 ```bash
 ./time-window-detection.sh nginx.log 5
 ```
 
-### 5. User-Agent detection
+This helps identify concentrated activity that may indicate automated scanning or repeated probing.
+
+### 5. User-Agent Detection
 
 ```bash
 ./user-agent-detection.sh nginx.log
 ```
 
-It looks for User-Agent strings that contain one of these signatures:
+Identifies User-Agent strings associated with known security and scanning tools.
 
-Nmap, SQLmap, Nikto, Masscan, Gobuster, Dirbuster, Feroxbuster, FFUF, Wfuzz, WPScan, Nuclei, Hydra and ZGrab.
+Detection signatures include:
 
-For each match it shows the source IP, the tool signatures, the request count and an example User-Agent.
+- Nmap
+- SQLmap
+- Nikto
+- Masscan
+- Gobuster
+- Dirbuster
+- Feroxbuster
+- FFUF
+- Wfuzz
+- WPScan
+- Nuclei
+- Hydra
+- ZGrab
 
-Exit codes:
+The script displays the source IP, detected tool signatures, request count and an example User-Agent.
 
-| Code | Meaning |
+Its exit codes are:
+
+| Exit Code | Meaning |
 |---|---|
-| 0 | No suspicious User-Agents found |
-| 1 | Error, for example an unreadable log file |
-| 2 | Suspicious User-Agents found |
+| 0 | No suspicious User-Agents detected |
+| 1 | Error, such as an unreadable log file |
+| 2 | Suspicious User-Agents detected |
 
-### 6. Alert correlation
+### 6. Alert Correlation
 
 ```bash
 ./alert-correlation.sh nginx.log
 ```
 
-It combines these indicators for each source IP:
+This script combines several security indicators to identify potentially suspicious activity.
 
-- Requests to sensitive paths.
+It examines:
+
+- Requests targeting sensitive paths.
 - Successful responses to sensitive-path requests.
 - Known scanner User-Agents.
 - Scripted clients such as curl and wget.
-- Request bursts.
-- A high share of HTTP 4xx responses.
-- Possible brute-force patterns.
+- Request bursts from individual IP addresses.
+- High HTTP 4xx response ratios.
+- Potential brute-force patterns.
 
-Each IP gets a risk score from the indicators it triggers:
+Each source IP receives a risk score based on the detected indicators.
 
-| Severity | Risk score |
+The resulting severity levels are:
+
+| Severity | Risk Score |
 |---|---|
 | LOW | 3 |
-| MEDIUM | 4 to 5 |
+| MEDIUM | 4–5 |
 | HIGH | 6 or more |
 
-The default burst threshold is 30 requests per minute. You can change it:
+The default request-burst threshold is 30 requests per minute.
+
+A custom threshold can be supplied:
 
 ```bash
 ./alert-correlation.sh nginx.log 20
 ```
 
-Each alert shows the source IP, risk score, total requests, peak request rate and the reasons for the alert.
+The script produces a consolidated alert containing the source IP, risk score, total requests, peak request rate and reasons for detection.
 
-Exit codes:
+Its exit codes are:
 
-| Code | Meaning |
+| Exit Code | Meaning |
 |---|---|
-| 0 | No correlated security events |
+| 0 | No correlated security events detected |
 | 1 | Error |
-| 2 | Alerts generated |
+| 2 | Security alerts generated |
 
-### 7. Report generation
+### 7. Security Report Generation
 
 ```bash
 ./generate-report.sh nginx.log
 ```
 
-It writes a Markdown report called `security-report.md` with:
+Generates a Markdown report named:
+
+```text
+security-report.md
+```
+
+The report includes:
 
 - Total HTTP requests.
-- Number of 404, 429 and 5xx responses.
+- Number of HTTP 404 responses.
+- Number of HTTP 429 responses.
+- Number of HTTP 5xx responses.
 - Basic security observations.
-- A short conclusion.
+- A conclusion summarising the monitoring results.
 
-You can also choose the log file and the output file name:
+A custom log file and output filename can be supplied:
 
 ```bash
 ./generate-report.sh nginx.log my-report.md
@@ -242,9 +299,11 @@ You can also choose the log file and the output file name:
 
 ## Detection Examples
 
-These are the rules the scripts use, followed by what they found in my lab (see Security Testing).
+The toolkit includes detection rules for activity such as:
 
-**Sensitive paths.** Requests to paths often probed during reconnaissance:
+### Sensitive Path Requests
+
+Requests targeting paths commonly associated with reconnaissance:
 
 ```text
 /.env
@@ -254,81 +313,70 @@ These are the rules the scripts use, followed by what they found in my lab (see 
 /etc/passwd
 ```
 
-**Scanner User-Agents.** Requests whose User-Agent contains a signature such as Nmap, SQLmap, Nikto, Masscan or Gobuster.
+### Scanner User-Agents
 
-**Repeated requests.** Several suspicious requests from the same IP.
+Requests containing signatures associated with tools such as:
 
-**Request bursts.** A lot of requests from one IP within one minute.
+```text
+Nmap
+SQLmap
+Nikto
+Masscan
+Gobuster
+```
 
-**Possible brute force.** High request volume together with a high share of 4xx responses.
+### Repeated Requests
 
-An alert tells me where to look. It does not prove that an attack happened or succeeded.
+Multiple suspicious requests originating from the same IP address.
 
-## Security Testing
+### Request Bursts
 
-I tested the scripts in a Docker-based Nginx lab on an Ubuntu Server (`server1`). I generated the traffic myself:
+Unusually high request volumes within a one-minute period.
 
-- `10.146.244.2`: an Nmap scan (the User-Agent was the Nmap Scripting Engine).
-- `192.168.100.47`: `curl` HEAD requests to `/.env`, `/wp-login.php` and `/etc/passwd`.
-- `172.18.0.1`: more `curl` requests to `/.env` and similar paths. This looks like the Docker bridge address, so I think they came from the host.
+### Potential Brute-Force Activity
 
-What I saw on the test log (546 requests in the last run):
+A combination of high request volume and a high proportion of HTTP 4xx responses.
 
-- `log-analyzer.sh` listed `/.env`, `/wp-login.php`, `/etc/passwd`, `/HNAP1` and `/evox/about` as suspicious paths, and showed 8 requests from `10.146.244.2` with the Nmap User-Agent. The `/HNAP1`, `/evox/about` and `/sdk` requests came from the Nmap scan, not from my own tests.
-- `security-alerts.sh` with the default threshold raised alerts for `172.18.0.1` (8 suspicious requests), `10.146.244.2` (4) and `192.168.100.47` (3), plus 8 scanner requests from `10.146.244.2`. Running it with threshold 9 removed the path alerts. The scanner alert still showed.
-- `security-alerts-severity.sh` marked `172.18.0.1` as HIGH, `10.146.244.2` and `192.168.100.47` as MEDIUM, and the Nmap scanner activity as HIGH.
-- `time-window-detection.sh` with a threshold of three raised three alerts: two for `172.18.0.1` and one for `10.146.244.2`.
-
-Screenshots (in the [`screenshots`](screenshots/) folder):
-
-| Script | Screenshot |
-|---|---|
-| `log-analyzer.sh` | [updated-analyzer.png](screenshots/updated-analyzer.png) |
-| `security-alerts.sh` | [default-detection.png](screenshots/default-detection.png) |
-| `security-alerts-severity.sh` | [severity-classification.png](screenshots/severity-classification.png) |
-| `time-window-detection.sh` | [time-based-detection.png](screenshots/time-based-detection.png) |
-| Suspicious paths in the raw log | [suspicious-paths.png](screenshots/suspicious-paths.png) |
-
-Not covered by this testing:
-
-- The `/.git` and `/phpmyadmin` rules are in the scripts, but I did not send requests to those paths.
-- I did not test every attack type, and I did not check for missed detections.
-- I have no recorded results here for `user-agent-detection.sh`, `alert-correlation.sh` and `generate-report.sh`.
+These indicators are intended to highlight activity requiring investigation. They do not automatically prove that an attack was successful.
 
 ## Code Quality and Automation
 
-I used ShellCheck to find common Bash problems in the scripts and fixed what it reported. To run it yourself:
+ShellCheck is used to identify common Bash scripting issues and improve code quality.
+
+Run ShellCheck manually:
 
 ```bash
 shellcheck *.sh
 ```
 
-The workflow in `.github/workflows/shellcheck.yml` runs ShellCheck automatically when changes are pushed or a pull request is opened.
+The project also includes a GitHub Actions workflow that automates ShellCheck checks when changes are pushed or pull requests are opened.
+
+This helps identify scripting problems during development.
 
 ## Limitations
 
-- Detection depends on what is in the Nginx access log, and the scripts expect Combined Log Format.
-- Detection uses fixed signatures and thresholds, so unknown attacks will be missed.
-- False positives are possible, because normal requests can match a rule.
-- User-Agent strings can be changed or faked.
-- A 2xx response to a sensitive path means possible exposure, not confirmed data leakage.
-- A 429 response does not show which rate limiter produced it.
-- I run the scripts by hand on a log file. There is no real-time or central monitoring.
-- The toolkit only reads logs. It does not block or prevent attacks.
-- Behind a Docker network or proxy, the log may show a gateway IP such as `172.18.0.1` instead of the real client.
-- It is basic monitoring and not a replacement for a full SIEM.
+- Detection depends on the information available in Nginx access logs.
+- The scripts expect Nginx Combined Log Format.
+- Detection relies on predefined signatures and thresholds.
+- Legitimate requests may trigger false positives.
+- User-Agent strings can be modified or spoofed.
+- HTTP 2xx responses to sensitive paths indicate potential exposure, not confirmed data disclosure.
+- HTTP 429 responses alone do not establish which rate-limiting mechanism generated them.
+- The toolkit provides basic security monitoring and is not a replacement for a full SIEM or enterprise security monitoring platform.
 
 ## Future Improvements
 
-These are ideas only. None of them is implemented yet.
+Possible improvements include:
 
-- More detection signatures and rules.
+- Additional detection signatures and rules.
 - Support for more log formats.
-- Better alert correlation.
-- More detailed reports.
-- Wazuh integration.
-- Notifications and more monitoring options.
+- Improved alert correlation.
+- More detailed reporting.
+- Integration with SIEM platforms such as Wazuh.
+- Additional monitoring and notification capabilities.
 
 ## Disclaimer
 
-This project is for learning and authorised lab testing. Only use these scripts on systems and logs you own or have explicit permission to analyse.
+This project was developed for educational purposes and authorised laboratory testing.
+
+Only use these scripts against systems and log files you own or have explicit permission to analyse.
